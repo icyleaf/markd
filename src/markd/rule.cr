@@ -30,7 +30,7 @@ module Markd
 
     OPEN_TAG_STRING               = "<#{TAG_NAME_STRING}#{ATTRIBUTE}*" + "\\s*/?>"
     CLOSE_TAG_STRING              = "</#{TAG_NAME_STRING}\\s*[>]"
-    COMMENT_STRING                = "<!---->|<!--(?:-?[^>-])(?:-?[^-])*-->"
+    COMMENT_STRING                = "<!-->|<!--->|<!--[\\s\\S]*?-->"
     PROCESSING_INSTRUCTION_STRING = "[<][?].*?[?][>]"
     DECLARATION_STRING            = "<![A-Z]+" + "\\s+[^>]*>"
     CDATA_STRING                  = "<!\\[CDATA\\[[\\s\\S]*?\\]\\]>"
