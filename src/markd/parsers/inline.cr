@@ -110,7 +110,9 @@ module Markd::Parser
             end
 
       unless res
-        @pos += 1
+        # Keep the byte cursor on a UTF-8 character boundary for later regexes.
+        char = unicode_char_at?(@pos) || char
+        @pos += char.bytesize
         node.append_child(text(char))
       end
 

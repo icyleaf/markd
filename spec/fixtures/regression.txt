@@ -155,3 +155,11 @@ icyleaf/markd issue #80
 .
 <p>1212121212121</p>
 ````````````````````````````````
+
+Autolinking preserves multibyte characters in text containing an at sign.
+
+```````````````````````````````` example autolink
+— @
+.
+<p>— @</p>
+````````````````````````````````
