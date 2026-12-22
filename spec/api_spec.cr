@@ -19,3 +19,26 @@ describe Markd::Options do
     end
   end
 end
+
+describe Markd::Node do
+  describe "#to_s" do
+    it "prints the node type and its object id in hex" do
+      node = Markd::Node.new(Markd::Node::Type::Paragraph)
+      node.to_s.should eq "#<Markd::Node:0x#{node.object_id.to_s(16)} @type=Paragraph>"
+    end
+
+    it "prints the parent, next sibling and data" do
+      parent = Markd::Node.new(Markd::Node::Type::Document)
+      child = Markd::Node.new(Markd::Node::Type::Heading)
+      sibling = Markd::Node.new(Markd::Node::Type::Paragraph)
+      parent.append_child(child)
+      parent.append_child(sibling)
+      child.data["level"] = 2
+
+      child.to_s.should eq "#<Markd::Node:0x#{child.object_id.to_s(16)} @type=Heading" \
+                           " @parent=#{parent}" \
+                           " @next=#{sibling}" \
+                           " @data={\"level\" => 2}>"
+    end
+  end
+end
