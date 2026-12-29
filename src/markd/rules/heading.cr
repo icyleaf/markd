@@ -26,16 +26,18 @@ module Markd::Rule
         # Setext Heading matched
         parser.close_unmatched_blocks
 
-        while container.text[0]? == '[' &&
-              (pos = parser.inline_lexer.reference(container.text, parser.refmap)) && pos > 0
-          container.text = container.text.byte_slice(pos)
+        # Leave a definition-only paragraph intact for Paragraph#token to remove.
+        text = container.text
+        while text[0]? == '[' &&
+              (pos = parser.inline_lexer.reference(text, parser.refmap)) && pos > 0
+          text = text.byte_slice(pos)
         end
-        return MatchValue::None if container.text.empty?
+        return MatchValue::None if text.empty?
 
         heading = Node.new(Node::Type::Heading)
         heading.source_pos = container.source_pos
         heading.data["level"] = match[0][0] == '=' ? 1 : 2
-        heading.text = container.text
+        heading.text = text
 
         container.insert_after(heading)
         container.unlink

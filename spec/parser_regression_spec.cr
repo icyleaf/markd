@@ -58,6 +58,13 @@ describe "Markdown parser regressions" do
     Markd.to_html("[a\tb]: /url\t\n\n[a b]").should eq(%(<p><a href="/url">a b</a></p>\n))
   end
 
+  it "normalizes form feeds and vertical tabs in labels and rejects blank labels" do
+    ["\f", "\v"].each do |space|
+      Markd.to_html("[#{space}a#{space}b]: /u\n\n[a b]").should eq(%(<p><a href="/u">a b</a></p>\n))
+      Markd.to_html("[#{space}]: /u").should eq("<p>[#{space}]: /u</p>\n")
+    end
+  end
+
   it "uses Unicode spaces and symbols to determine emphasis boundaries" do
     Markd.to_html("a*💡*").should eq("<p>a*💡*</p>\n")
     Markd.to_html("a\u2002*💡*").should eq("<p>a\u2002<em>💡</em></p>\n")
@@ -67,6 +74,13 @@ describe "Markdown parser regressions" do
 
   it "recognizes Setext headings inside block quotes" do
     Markd.to_html("> foo\n> ---").should eq("<blockquote>\n<h2>foo</h2>\n</blockquote>\n")
+  end
+
+  it "does not leave an empty paragraph before a thematic break after a definition" do
+    Markd.to_html("> [foo]: /url\n> ---\n\n[foo]").should eq(
+      %(<blockquote>\n<hr />\n</blockquote>\n<p><a href="/url">foo</a></p>\n)
+    )
+    Markd.to_html("> [foo]: /url\n> Title\n> ---").should eq("<blockquote>\n<h2>Title</h2>\n</blockquote>\n")
   end
 
   it "ends a table before an ATX heading that contains a pipe" do

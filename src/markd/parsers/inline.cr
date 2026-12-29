@@ -1009,7 +1009,7 @@ module Markd::Parser
     # Normalize reference label: collapse internal whitespace
     # to single space, remove leading/trailing whitespace, case fold.
     def normalize_reference(text : String)
-      text[1..-2].downcase.gsub(/[ \t\r\n]+/, ' ').strip(' ')
+      text[1..-2].downcase.gsub(Rule::WHITESPACE, ' ').strip(' ')
     end
 
     private RESERVED_CHARS = "&+,()'#*!$/:;?@="
