@@ -547,9 +547,19 @@ module Markd::Parser
     end
 
     private def entity(node : Node)
-      rule = char_at?(@pos + 1) == '#' ? Rule::NUMERIC_HTML_ENTITY : Rule::HTML_ENTITY
-      token = match(rule) || return false
-      node.append_child(text(HTML.decode_entity(token.byte_slice(1, token.bytesize - 2))))
+      # Scan only the candidate. Slicing the rest of the paragraph at each &
+      # makes a run of short entities quadratic in the input size.
+      start = @pos + 1
+      numeric = char_at?(start) == '#'
+      pos = numeric ? start + 1 : start
+      while (char = char_at?(pos)) && char.ascii_alphanumeric?
+        pos += 1
+      end
+      return false if pos == start || char_at?(pos) != ';'
+      return false if numeric && !@text.byte_slice(@pos, pos - @pos + 1).matches?(Rule::NUMERIC_HTML_ENTITY)
+
+      node.append_child(text(HTML.decode_entity(@text.byte_slice(start, pos - start))))
+      @pos = pos + 1
       true
     end
 

@@ -21,6 +21,20 @@ describe "Markdown parser regressions" do
     Markd.to_html("x & *hi* &amp;").should eq("<p>x &amp; <em>hi</em> &amp;</p>\n")
   end
 
+  it "does not copy the remaining paragraph for each entity" do
+    input = "&amp;" * 2048
+    before = GC.stats.total_bytes
+    html = Markd.to_html(input)
+    allocated = GC.stats.total_bytes - before
+    html.should eq("<p>#{input}</p>\n")
+    # Copying all the suffixes alone would allocate over 10 MiB.
+    allocated.should be < 5 * 1024 * 1024
+  end
+
+  it "only decodes complete entities at the current byte offset" do
+    Markd.to_html("é & &amp; &#x41; &#12345678; &;").should eq("<p>é &amp; &amp; A &amp;#12345678; &amp;;</p>\n")
+  end
+
   it "decodes numeric entities above the basic multilingual plane" do
     Markd.to_html("&#x1F600;").should eq("<p>😀</p>\n")
     Markd.to_html("[x](&#x1F600;)").should eq(%(<p><a href="%F0%9F%98%80">x</a></p>\n))
