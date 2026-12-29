@@ -374,3 +374,72 @@ Issue #424 - emphasis before links
 .
 <p><em>text</em> <a href="#section">link</a></p>
 ````````````````````````````````
+
+Issue #112: a line with a vertical bar must not end the paragraph
+
+```````````````````````````````` example
+a
+b|c
+d
+.
+<p>a
+b|c
+d</p>
+````````````````````````````````
+
+Issue #112: inline code spanning a line with a vertical bar
+
+```````````````````````````````` example
+if out of range (`range.begin >
+self.size || range.begin < -self.size`).
+.
+<p>if out of range (<code>range.begin &gt; self.size || range.begin &lt; -self.size</code>).</p>
+````````````````````````````````
+
+Issue #112: lazy continuation lines with a vertical bar
+
+```````````````````````````````` example
+> a
+b|c
+
+- d
+e|f
+.
+<blockquote>
+<p>a
+b|c</p>
+</blockquote>
+<ul>
+<li>d
+e|f</li>
+</ul>
+````````````````````````````````
+
+Issue #112: a blank line still separates the paragraphs
+
+```````````````````````````````` example
+a
+
+b|c
+.
+<p>a</p>
+<p>b|c</p>
+````````````````````````````````
+
+Issue #112: a table can still interrupt a paragraph
+
+```````````````````````````````` example
+a
+b|c
+-|-
+.
+<p>a</p>
+<table>
+<thead>
+<tr>
+<th>b</th>
+<th>c</th>
+</tr>
+</thead>
+</table>
+````````````````````````````````

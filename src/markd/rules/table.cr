@@ -52,6 +52,7 @@ module Markd::Rule
         # We need to convert it into a paragraph
         # I am fairly sure this is not supposed to work
         container.type = Node::Type::Paragraph
+        merge_into_previous_paragraph(container)
         return
       end
 
@@ -97,6 +98,23 @@ module Markd::Rule
           row.append_child(cell)
         end
       end
+    end
+
+    # The line that looked like a table closed the paragraph right before it,
+    # if there was one. As it wasn't a table, it continues that paragraph.
+    private def merge_into_previous_paragraph(container : Node) : Nil
+      previous = container.prev?
+      # The paragraph can be nested (lazy continuation of a quote or list item)
+      while (last_child = previous.try &.last_child?)
+        previous = last_child
+      end
+
+      return unless previous && previous.type.paragraph?
+      return unless previous.source_pos[1][0] == container.source_pos[0][0] - 1
+
+      previous.text += container.text
+      previous.source_pos = {previous.source_pos[0], container.source_pos[1]}
+      container.unlink
     end
 
     # Not really used because of how parsing is done
