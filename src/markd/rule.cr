@@ -77,18 +77,24 @@ module Markd
     # For example: www.xxx._yyy.zzz is never linked because of the
     # _ in the last segment.
     DOMAIN_NAME       = /(?:#{OTHER_DOMAIN_SEGMENTS}\.)*#{OTHER_DOMAIN_SEGMENTS}/
-    VALID_DOMAIN_NAME = /^(?:(?:#{OTHER_DOMAIN_SEGMENTS}\.)*#{LAST_DOMAIN_SEGMENT}\.)?#{LAST_DOMAIN_SEGMENT}$/
+    VALID_HOST        = /(?:(?:#{OTHER_DOMAIN_SEGMENTS}\.)*#{LAST_DOMAIN_SEGMENT}\.)?#{LAST_DOMAIN_SEGMENT}/
+    VALID_DOMAIN_NAME = /^#{VALID_HOST}$/
     VALID_URL_PATH    = /(?:\/[^\s<]*)?/
 
     AUTOLINK_PROTOCOLS = /^(?:http|https|ftp):\/\//
 
+    # Capture the whole authority, including unsupported characters. Otherwise
+    # a URL such as https://café.org could silently become a link to https://caf.
+    URL_CANDIDATE = /#{OTHER_DOMAIN_SEGMENTS}[^\s<>\/?#\[\]"'()*~!,;|&{}\\`]*(?:[\/?#][^\s<]*)?/
+    VALID_URL     = /^(?:#{AUTOLINK_PROTOCOLS})?#{VALID_HOST}(?::[0-9]+)?(?:[\/?#]|\z)/
+
     EMAIL_AUTO_LINK          = /^<([a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)>/
     EXTENDED_EMAIL_AUTO_LINK = /^([a-zA-Z0-9][a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+)[-_]*/
     AUTO_LINK                = /^<[A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\x00-\x20]*>/i
-    WWW_AUTO_LINK            = /^www\.#{DOMAIN_NAME}#{VALID_URL_PATH}/
+    WWW_AUTO_LINK            = /^www\.#{URL_CANDIDATE}/
     XMPP_AUTO_LINK           = /^xmpp:[A-Za-z0-9]+@#{DOMAIN_NAME}#{VALID_URL_PATH}/
     MAILTO_AUTO_LINK         = /^mailto:[A-Za-z0-9]+@#{DOMAIN_NAME}/
-    PROTOCOL_AUTO_LINK       = /#{AUTOLINK_PROTOCOLS}#{DOMAIN_NAME}#{VALID_URL_PATH}/
+    PROTOCOL_AUTO_LINK       = /#{AUTOLINK_PROTOCOLS}#{URL_CANDIDATE}/
 
     WHITESPACE_CHAR    = /^[ \t\n\x0b\x0c\x0d]/
     WHITESPACE         = /[ \t\n\x0b\x0c\x0d]+/

@@ -67,7 +67,7 @@ module Markd::Parser
     end
 
     private def parse_blocks(source)
-      source = source.gsub(/\r\n?/, '\n') if source.byte_index('\r')
+      source = source.gsub(/\r\n?/, '\n') if source.byte_index('\r'.ord)
       source.each_line { |line| process_line(line) }
 
       while (tip = tip?)

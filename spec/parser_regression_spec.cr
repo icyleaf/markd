@@ -111,6 +111,47 @@ describe "Markdown parser regressions" do
     )
   end
 
+  it "keeps ports, queries and fragments on scheme autolinks" do
+    options = Markd::Options.new(autolink: true)
+    %w[http://localhost:3000/docs http://localhost?mode=debug http://localhost#top https://example.org:8080?q=x#y].each do |url|
+      Markd.to_html(url, options).should eq(%(<p><a href="#{url}">#{url}</a></p>\n))
+    end
+  end
+
+  it "does not link a prefix of an unsupported authority" do
+    options = Markd::Options.new(autolink: true)
+    %w[https://café.org http://alice@example.org http://localhost:bad/path http://example.org:80oops].each do |url|
+      Markd.to_html(url, options).should eq("<p>#{url}</p>\n")
+    end
+  end
+
+  it "leaves delimiters after a host or port for the inline parser" do
+    options = Markd::Options.new(autolink: true)
+    Markd.to_html("http://localhost:3000; next", options).should eq(
+      %(<p><a href="http://localhost:3000">http://localhost:3000</a>; next</p>\n)
+    )
+    Markd.to_html("www.example.org`code`", options).should eq(
+      %(<p><a href="http://www.example.org">www.example.org</a><code>code</code></p>\n)
+    )
+  end
+
+  it "trims punctuation and unmatched parentheses in either order" do
+    options = Markd::Options.new(autolink: true)
+    %w[https://example.org/path https://example.org/a(b)].each do |url|
+      Markd.to_html("(#{url}).", options).should eq(%(<p>(<a href="#{url}">#{url}</a>).</p>\n))
+    end
+  end
+
+  it "keeps balanced URL brackets inside image and link labels" do
+    options = Markd::Options.new(autolink: true)
+    url = "https://example.org/?tags[]=x"
+    Markd.to_html("![see #{url} now](pic.png)", options).should eq(%(<p><img src="pic.png" alt="see #{url} now" /></p>\n))
+    Markd.to_html("[see #{url}](/p)", options).should eq(%(<p><a href="/p">see #{url}</a></p>\n))
+    Markd.to_html("[see https://example.org/a\\]b](/p)", options).should eq(
+      %(<p><a href="/p">see https://example.org/a]b</a></p>\n)
+    )
+  end
+
   it "links a one-character address after an embedded mailto prefix" do
     options = Markd::Options.new(autolink: true)
     Markd.to_html("xmailto:a@b.com", options).should eq(%(<p>xmailto:<a href="mailto:a@b.com">a@b.com</a></p>\n))

@@ -496,16 +496,15 @@ module Markd::Parser
       return false if !@options.autolink?
 
       www = match(Rule::WWW_AUTO_LINK)
-      if (matched_text = www || match(Rule::PROTOCOL_AUTO_LINK) ||
-                         match(Rule::XMPP_AUTO_LINK) ||
+      url = www || match(Rule::PROTOCOL_AUTO_LINK)
+      if (matched_text = url || match(Rule::XMPP_AUTO_LINK) ||
                          (match(Rule::MAILTO_AUTO_LINK) if @pos == 0 || !char_at(@pos - 1).ascii_alphanumeric?))
-        if @brackets && (closing = matched_text.byte_index(']'))
-          # Leave the bracket for the inline link parser.
+        if @brackets && (closing = autolink_label_end(matched_text))
           @pos -= matched_text.bytesize - closing
           matched_text = matched_text.byte_slice(0, closing)
         end
         clean_text = autolink_cleanup(matched_text)
-        if clean_text.empty?
+        if clean_text.empty? || (url && !clean_text.matches?(Rule::VALID_URL))
           node.append_child(text(matched_text))
         else
           # Leave any trailing punctuation for the inline parser.
@@ -923,24 +922,39 @@ module Markd::Parser
       !@text.byte_slice(0, pos).matches?(/<\s*$/)
     end
 
-    # These cleanups are defined in the spec
+    # Keep balanced brackets in URLs such as /?tags[]=x. Leave the closing
+    # label bracket and Markdown escapes for the inline parser.
+    private def autolink_label_end(text : String) : Int32?
+      depth = 0
+      text.each_byte.with_index do |byte, index|
+        case byte
+        when '\\'.ord
+          return index
+        when '['.ord
+          depth += 1
+        when ']'.ord
+          return index if depth == 0
+          depth -= 1
+        end
+      end
+      nil
+    end
 
     private def autolink_cleanup(text : String) : String
-      return text if text.empty?
-      # When an autolink ends in `)`, we scan the entire autolink for the total number
-      # of parentheses.  If there is a greater number of closing parentheses than
-      # opening ones, we don't consider the unmatched trailing parentheses part of the
-      # autolink, in order to facilitate including an autolink inside a parenthesis:
-      while text.ends_with?(")") && text.count(")") != text.count("(")
-        text = text[0..-2]
+      # A period may come before or after an unmatched closing parenthesis.
+      # Trim both in one pass, preserving parentheses that belong to the URL.
+      excess = text.count(')') - text.count('(')
+      size = text.bytesize
+      while size > 0
+        char = text.byte_at(size - 1).unsafe_chr
+        if char == ')' && excess > 0
+          excess -= 1
+        elsif !"\"'?!.,:*~_".includes?(char)
+          break
+        end
+        size -= 1
       end
-
-      # Trailing punctuation (specifically, `?`, `!`, `.`, `,`, `:`, `*`, `_`, and `~`)
-      # will not be considered part of the autolink, though they may be included in the
-      # interior of the link
-      while "\"'?!.,:*~_".includes?(text[-1])
-        text = text[0..-2]
-      end
+      text = text.byte_slice(0, size) if size < text.bytesize
 
       # If an autolink ends in a semicolon (`;`), we check to see if it appears to
       # resemble an [entity reference][entity references]; if the preceding text is `&`
@@ -952,17 +966,6 @@ module Markd::Parser
         if "&#{parts[-1]}".matches?(Rule::HTML_ENTITY)
           text = parts[0..-2].join("&")
         end
-      end
-
-      # If the autolink has a domain and the last component has a `_` then
-      # it's invalid.
-      if text.starts_with?("www.")
-        uri = URI.parse("http://#{text}")
-      else
-        uri = URI.parse(text)
-      end
-      if uri.host && !uri.host.to_s.match(Rule::VALID_DOMAIN_NAME)
-        text = ""
       end
 
       text
