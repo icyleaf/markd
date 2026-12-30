@@ -163,3 +163,41 @@ Autolinking preserves multibyte characters in text containing an at sign.
 .
 <p>— @</p>
 ````````````````````````````````
+
+An HTML block of type 7 cannot interrupt a paragraph, also not when the line is a
+lazy continuation of the paragraph.
+
+```````````````````````````````` example
+> foo
+<b>
+bar
+.
+<blockquote>
+<p>foo
+<b>
+bar</p>
+</blockquote>
+````````````````````````````````
+
+```````````````````````````````` example
+- foo
+</b>
+
+<b>
+.
+<ul>
+<li>foo
+</b></li>
+</ul>
+<b>
+````````````````````````````````
+
+```````````````````````````````` example
+> foo
+<div>
+.
+<blockquote>
+<p>foo</p>
+</blockquote>
+<div>
+````````````````````````````````

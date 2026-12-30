@@ -151,7 +151,7 @@ module Markd::Parser
         end
       end
 
-      if !@all_closed && !@blank && tip.type.paragraph?
+      if lazy_continuation?
         # lazy paragraph continuation
         add_line
       else
@@ -248,6 +248,12 @@ module Markd::Parser
       @tip = node
 
       node
+    end
+
+    # Whether the line, unless it starts a new block, continues a paragraph
+    # inside a container that it does not belong to by its markers or indent.
+    def lazy_continuation? : Bool
+      !@all_closed && !@blank && tip.type.paragraph?
     end
 
     def close_unmatched_blocks
